@@ -141,6 +141,7 @@ svg.bars{width:100%;height:auto;display:block;margin-top:10px;color:var(--ink)}
 .ins{list-style:none;padding:0;margin:6px 0 0}.ins li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);line-height:1.35}.ins li:first-child{border-top:0}.ins li>span:first-child{flex:none;width:24px;text-align:center;font-size:18px}
 .rd{font-size:14px;font-weight:600;min-height:20px;margin-top:8px}
 .lk{border:0;background:none;color:var(--acc);font:600 13px Barlow,sans-serif;text-decoration:underline;padding:0 0 0 8px}
+.rct{display:block;width:100%;margin:12px 0 10px;font:12px/1.45 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--bg);border:2px solid var(--edge);border-radius:6px;padding:10px;resize:vertical}
 .ic{font-size:17px;line-height:1.15}
 .pc{border:2px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 11px;font:500 14px Barlow,sans-serif;margin:0 6px 6px 0}.pc[aria-pressed="true"]{background:var(--acc);color:var(--onacc)}
 .dish{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.dish small{display:block;font:600 11px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.dish b{font-size:17px}.dish p{margin:6px 0 0;font-size:14px;line-height:1.4}
@@ -208,12 +209,36 @@ function render(){
   ({log:viewLog,suivi:viewSuivi,pas:viewPas,data:viewData,repas:viewRepas,prog:viewProg,boxer:viewBoxer})[tab]();
 }
 /* ---------- SÉANCE ---------- */
+function recapText(w,s){
+  var list=plan(w,s),ents=data.filter(function(r){return r.w===w&&r.s===s}),kg=function(x){return String(x).replace(".",",")},L=[];
+  if(!ents.length)return"Aucune série validée pour la séance "+s+" de la semaine "+w+" pour l’instant.";
+  var last=ents.reduce(function(a,r){return r.date>a?r.date:a},"");
+  var p=last.split("-"),dl=new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  L.push("🥊 Séance "+s+" · Semaine "+w+" — "+dl);
+  var ctx=[],e0=dd[last]||{};
+  if(e0.w!=null)ctx.push("poids "+kg(e0.w)+" kg");if(kc(e0)!=null)ctx.push(fmt(kc(e0))+" kcal");if(steps[last]!=null)ctx.push(fmt(steps[last])+" pas");
+  if(ctx.length)L.push("Ce jour-là : "+ctx.join(" · "));
+  L.push("");
+  var tv=0,tp=0,ts=0,pv=0;
+  list.forEach(function(it,i){
+    var ex=it[0],N=nSets(it),mj=N-1;ents.forEach(function(r){if(r.ex===ex&&r.j>mj)mj=r.j});
+    L.push((i+1)+") "+ex+" — objectif "+it[2]);
+    var v=0,pvv=0,hasPrev=false,did=ents.some(function(r){return r.ex===ex});
+    if(!did){L.push("   Non fait");L.push("");return}
+    for(var j=0;j<=mj;j++){var e=entry(w,s,ex,j),pe=w>1?entry(w-1,s,ex,j):null,pt=pe?"   (sem. "+(w-1)+" : "+kg(pe.kg)+" × "+pe.reps+")":"";
+      if(pe){hasPrev=true;pvv+=pe.kg*pe.reps}
+      if(e){v+=e.kg*e.reps;ts++;L.push("   S"+(j+1)+"  "+kg(e.kg)+" kg × "+e.reps+pt)}
+      else L.push("   S"+(j+1)+"  — non fait"+pt)}
+    L.push("   Volume : "+fmt(v)+" kg"+(hasPrev?" (sem. "+(w-1)+" : "+fmt(pvv)+" kg "+(v>pvv?"▲":v<pvv?"▼":"=")+")":""));L.push("");
+    tv+=v;pv+=pvv});
+  L.push("Total : "+ts+" séries · volume "+fmt(tv)+" kg"+(pv>0?" (sem. "+(w-1)+" : "+fmt(pv)+" kg)":""));
+  return L.join("\n")}
 function viewLog(){
   var list=plan(curW,curS),lv=level(),ns=nbS(),x=sess(curW,curS);
   var h=`<div class="hero"><img src="boxer.jpg" alt=""><div class="herotxt"><div class="exn">${LV[lv].n}</div><div class="sub2">${ns} séance${ns>1?'s':''} sur 16 ce mois-ci</div></div></div>`+banner();
   h+='<div class="chips wk">'+[1,2,3,4].map(function(w){var f=DAYS.every(function(s){return full(w,s)});return'<button class="chip'+(f?' full':'')+'" data-w="'+w+'" aria-pressed="'+(w===curW)+'">Sem. '+w+(f?' ✓':'')+'</button>'}).join("")+'</div>';
   h+='<div class="chips">'+DAYS.map(function(s){return'<button class="chip'+(full(curW,s)?' full':'')+'" data-s="'+s+'" aria-pressed="'+(s===curS)+'">'+s+'</button>'}).join("")+'</div>';
-  h+=`<div class="box"><div class="exn">Semaine ${curW} · ${curS}</div><div class="sub">${x.dn} séries sur ${x.pl}</div><div class="bar"><i style="width:${Math.round(x.dn/x.pl*100)}%"></i></div></div>`;
+  h+=`<div class="box"><div class="exn">Semaine ${curW} · ${curS}</div><div class="sub">${x.dn} séries sur ${x.pl}</div><div class="bar"><i style="width:${Math.round(x.dn/x.pl*100)}%"></i></div><button class="btn2" id="rcp" style="width:100%;margin:12px 0 0">Récap pour mon coach</button><div id="rcbox"></div></div>`;
   list.forEach(function(it,i){
     var ex=it[0],N=nSets(it),B=Math.max(N,4),R=B;while(entry(curW,curS,ex,R))R++;
     var allDone=true;for(var q=0;q<R;q++)if(!entry(curW,curS,ex,q))allDone=false;
@@ -231,6 +256,13 @@ function viewLog(){
   V.innerHTML=h;
   V.querySelectorAll(".chip[data-w]").forEach(function(b){b.onclick=function(){curW=+b.dataset.w;viewLog()}});
   V.querySelectorAll(".chip[data-s]").forEach(function(b){b.onclick=function(){curS=b.dataset.s;viewLog()}});
+  $("rcp").onclick=function(){var t=recapText(curW,curS),b=$("rcbox");
+    b.innerHTML='<textarea id="rctx" class="rct" rows="15" aria-label="Récap de la séance" spellcheck="false"></textarea><div class="row"><button class="btn2" id="rcs" style="margin:0;flex:1">Envoyer</button><button class="btn2" id="rcc" style="margin:0;flex:1">Copier</button></div><div class="sub" id="rcm" style="margin-top:8px">Tu peux modifier le texte avant de l’envoyer.</div>';
+    var ta=$("rctx"),m=$("rcm");ta.value=t;
+    var copy=function(){try{navigator.clipboard.writeText(ta.value).then(function(){m.textContent="✓ Copié : colle-le dans ta conversation avec ton coach."},function(){ta.select();m.textContent="Sélectionne le texte et copie-le."})}catch(e){ta.select();m.textContent="Sélectionne le texte et copie-le."}};
+    $("rcc").onclick=copy;
+    $("rcs").onclick=function(){if(navigator.share){navigator.share({text:ta.value}).catch(function(){})}else copy()};
+    ta.scrollIntoView({behavior:"smooth",block:"center"})};
   V.querySelectorAll(".ok").forEach(function(b){b.onclick=function(){
     var i=+b.dataset.i,j=+b.dataset.j,ex=list[i][0],e=entry(curW,curS,ex,j);
     if(e){data=data.filter(function(r){return r!==e});save();return viewLog()}
