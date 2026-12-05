@@ -48,12 +48,12 @@ input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px
 .bar i{display:block;height:100%;background:var(--acc)}
 .bar.sm{height:10px;margin:0;flex:1}
 .ban{background:var(--acc);color:var(--onacc)}
-.hero{display:flex;gap:16px;align-items:center;padding:14px;background:radial-gradient(ellipse at 20% 40%,#3a1424,#05070d 75%);border:3px solid var(--edge);border-radius:6px;box-shadow:5px 5px 0 var(--edge);margin-bottom:16px;color:#fff}
+.hero{display:flex;gap:14px;align-items:center;padding:12px 14px;background:radial-gradient(ellipse at 20% 40%,#3a1424,#05070d 75%);border:3px solid var(--edge);border-radius:6px;box-shadow:5px 5px 0 var(--edge);margin-bottom:16px;color:#fff}
 .pcard{position:relative;overflow:hidden;isolation:isolate;aspect-ratio:3/4;background:#05070d;border:2px solid var(--edge);border-radius:4px;flex:none}
 .pcard img{width:100%;height:100%;object-fit:cover;display:block}
 .pcard img.bgf{position:absolute;inset:0;z-index:-1;filter:blur(8px) brightness(.5) saturate(1.3);transform:scale(1.4)}
 .pcard img.pfg{object-fit:contain}
-.hero .pcard{width:112px;transform:rotate(-2deg);box-shadow:3px 3px 0 #000}
+.badge{flex:none;width:54px;height:54px;border-radius:50%;background:var(--acc);color:var(--onacc);border:3px solid #000;box-shadow:3px 3px 0 #000;font:400 30px/1 Anton,Impact,sans-serif;display:flex;align-items:center;justify-content:center;transform:rotate(-5deg)}
 .herotxt{flex:1;min-width:0}
 .herotxt .exn{font-size:23px}.sub2{font-size:13px;opacity:.85}.herotxt .bar{margin:8px 0 6px;background:rgba(255,255,255,.12)}
 .grid{display:grid;grid-template-columns:30px repeat(4,1fr);gap:6px;margin-top:10px;align-items:center}
@@ -98,6 +98,7 @@ svg.ch{width:100%;height:120px;display:block;margin-top:8px}
 @keyframes fl2{0%{opacity:.7}100%{opacity:0}}
 .pow{position:absolute;font-size:44px;color:#ffd24f;-webkit-text-stroke:2px #1a1210;text-shadow:3px 3px 0 #d6353a;transform:rotate(-8deg);pointer-events:none;animation:pw .8s ease-out forwards}
 @keyframes pw{0%{opacity:0;transform:scale(.4) rotate(-8deg)}25%{opacity:1;transform:scale(1.2) rotate(-8deg)}100%{opacity:0;transform:scale(1.5) translateY(-20px) rotate(-8deg)}}
+.lk{background:none;border:0;color:var(--acc);font:inherit;text-decoration:underline;padding:4px 0;cursor:pointer}
 .vers{text-align:center;font-size:12px;color:var(--mut);margin:18px 0 6px}.vers button{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;padding:6px;cursor:pointer}
 .lad{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);color:var(--mut)}
 .lad:first-of-type{border-top:0}.lad b{flex:1;font-weight:600}.lad em{font-style:normal;font-size:13px}.lad.okl{color:var(--ink)}
@@ -219,6 +220,7 @@ var V=$("v");
 function setTab(t){tab=t;sel=null;render()}
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){setTab(b.dataset.t)}});
 function render(){
+  if(typeof tab!=="undefined"&&tab!=="boxer")pvL=null;
   document.querySelectorAll("nav button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.t===tab)});
   ({log:viewLog,suivi:viewSuivi,pas:viewPas,data:viewData,repas:viewRepas,prog:viewProg,boxer:viewBoxer})[tab]();
 }
@@ -250,7 +252,7 @@ function recapText(w,s){
 function viewLog(){
   var list=plan(curW,curS),lv=level(),ns=nbS(),x=sess(curW,curS);
   var nxl=LV[lv+1],hp=nxl?Math.round((ns-LV[lv].min)/(nxl.min-LV[lv].min)*100):100;
-  var h=`<div class="hero"><div class="pcard">${pimg(lv)}</div><div class="herotxt"><div class="exn">${LV[lv].n}</div><div class="sub2">${ns} séance${ns>1?'s':''} sur 16 ce mois-ci</div><div class="bar"><i style="width:${hp}%"></i></div><div class="sub2">${nxl?`Encore ${nxl.min-ns} séance${nxl.min-ns>1?'s':''} pour devenir ${nxl.n}`:'Niveau maximum !'}</div></div></div>`+banner();
+  var h=`<div class="hero"><div class="badge">${lv+1}</div><div class="herotxt"><div class="exn">${LV[lv].n}</div><div class="sub2">${ns} séance${ns>1?'s':''} sur 16 ce mois-ci</div><div class="bar"><i style="width:${hp}%"></i></div><div class="sub2">${nxl?`Encore ${nxl.min-ns} séance${nxl.min-ns>1?'s':''} pour devenir ${nxl.n}`:'Niveau maximum !'}</div></div></div>`+banner();
   h+='<div class="chips wk">'+[1,2,3,4].map(function(w){var f=DAYS.every(function(s){return full(w,s)});return'<button class="chip'+(f?' full':'')+'" data-w="'+w+'" aria-pressed="'+(w===curW)+'">Sem. '+w+(f?' ✓':'')+'</button>'}).join("")+'</div>';
   h+='<div class="chips">'+DAYS.map(function(s){return'<button class="chip'+(full(curW,s)?' full':'')+'" data-s="'+s+'" aria-pressed="'+(s===curS)+'">'+s+'</button>'}).join("")+'</div>';
   h+=`<div class="box"><div class="exn">Semaine ${curW} · ${curS}</div><div class="sub">${x.dn} séries sur ${x.pl}</div><div class="bar"><i style="width:${Math.round(x.dn/x.pl*100)}%"></i></div><button class="btn2" id="rcp" style="width:100%;margin:12px 0 0">Récap pour mon coach</button><div id="rcbox"></div></div>`;
@@ -685,21 +687,22 @@ function viewEx(o){
 /* ---------- BOXEUR ---------- */
 var QT=['Un pas après l’autre, jusqu’au sommet.','Pas de raccourci : seulement des séries.','La douleur d’aujourd’hui devient la force de demain.','Ton vrai adversaire, c’est le toi d’hier.','Tombe sept fois, relève-toi huit.','Chaque série compte. Chaque round aussi.','Serre les poings. Encore une répétition !','Le gong n’a pas sonné : continue.','Garde ta garde haute et ton cœur plus haut.','Un champion naît de la répétition.'],qi=0;
 function quote(){return QT[qi%QT.length]}
+var pvL=null;
 function viewBoxer(){
-  var n=nbS(),l=level(),nx=LV[l+1],pct=nx?Math.round((n-LV[l].min)/(nx.min-LV[l].min)*100):100;
+  var n=nbS(),l=level(),sl=pvL==null?l:pvL,nx=LV[l+1],pct=nx?Math.round((n-LV[l].min)/(nx.min-LV[l].min)*100):100;
   try{localStorage.setItem('salle-lv',String(l))}catch(e){}
   var sp='';for(var i=0;i<6+l*3;i++){sp+='<i class="sp" style="left:'+(Math.random()*92+4).toFixed(0)+'%;top:'+(Math.random()*70+18).toFixed(0)+'%;animation-delay:'+(Math.random()*5).toFixed(1)+'s;animation-duration:'+(3+Math.random()*3).toFixed(1)+'s"></i>'}
-  V.innerHTML=`<div class="box" style="padding:0;overflow:hidden"><div class="photo lv${l}${l>0?' card':''}" id="stg">${l>0?`<img src="card${l}.jpg" alt="Ton boxeur" onerror="this.onerror=null;this.src='lv${l}.jpg'">`:`<img class="bgf" src="fb0.jpg" alt=""><img src="fb0.jpg" alt="Ton boxeur" onerror="this.onerror=null;this.src='lv0.jpg'">`}<div class="lights"></div><div class="aura"></div>${sp}<div class="flash"></div>${l>0?'':`<div class="lvtag">${LV[l].n}</div>`}</div></div>
-  <div class="quote" id="qt">${quote()}</div><div class="sub" style="margin-bottom:12px">Touche l’image pour frapper !</div>
+  V.innerHTML=`<div class="box" style="padding:0;overflow:hidden"><div class="photo lv${sl}${sl>0?' card':''}" id="stg">${sl>0?`<img src="card${sl}.jpg" alt="Ton boxeur" onerror="this.onerror=null;this.src='lv${sl}.jpg'">`:`<img class="bgf" src="fb0.jpg" alt=""><img src="fb0.jpg" alt="Ton boxeur" onerror="this.onerror=null;this.src='lv0.jpg'">`}<div class="lights"></div><div class="aura"></div>${sp}<div class="flash"></div>${sl>0?'':`<div class="lvtag">${LV[sl].n}</div>`}</div></div>
+  <div class="quote" id="qt">${quote()}</div><div class="sub" style="margin-bottom:12px">${pvL==null?'Touche l’image pour frapper !':`Aperçu : ${LV[sl].n}${sl>l?' (pas encore débloqué)':''} · <button type="button" class="lk" id="pvx">Revenir à mon niveau</button>`}</div>
   <div class="box"><div class="exn">${LV[l].n}</div><div class="sub">${n} séance${n>1?'s':''} sur 16 ce mois-ci</div><div class="bar"><i style="width:${pct}%"></i></div><div class="sub">${nx?`Encore ${nx.min-n} séance${nx.min-n>1?'s':''} pour devenir ${nx.n}`:'Niveau maximum : mois terminé !'}</div></div>
-  <div class="box"><div class="exn">Niveaux</div>${LV.map(function(x,i){return `<div class="lad ${i<=l?'okl':''}"><span class="pcard lth">${pimg(i)}</span><span>${i<=l?'✓':'🔒'}</span><b>${x.n}</b><em>${x.min} séance${x.min>1?'s':''}</em></div>`}).join('')}</div>`;
+  <div class="box"><div class="exn">Niveaux</div><div class="sub" style="margin:-4px 0 6px">Touche un niveau pour voir son image</div>${LV.map(function(x,i){return `<div class="lad ${i<=l?'okl':''}" data-l="${i}" style="cursor:pointer"><span class="pcard lth">${pimg(i)}</span><span>${i<=l?'✓':'🔒'}</span><b>${x.n}</b><em>${x.min} séance${x.min>1?'s':''}</em></div>`}).join('')}</div>`;
 }
 var POW=['PAF !','BAM !','POW !','CLAC !'];
-document.addEventListener('click',function(e){var s=e.target.closest?e.target.closest('#stg'):null;if(s)hit(s)});
+document.addEventListener('click',function(e){var s=e.target.closest?e.target.closest('#stg'):null;if(s)hit(s);var r=e.target.closest?e.target.closest('.lad[data-l]'):null;if(r){pvL=+r.getAttribute('data-l');viewBoxer();window.scrollTo(0,0)}if(e.target.id==='pvx'){pvL=null;viewBoxer()}});
 function hit(v){v.classList.remove('fire');void v.getBoundingClientRect();v.classList.add('fire');var p=document.createElement('b');p.className='pow';p.textContent=POW[Math.floor(Math.random()*POW.length)];p.style.left=(10+Math.random()*30)+'%';p.style.top=(38+Math.random()*16)+'%';v.appendChild(p);setTimeout(function(){v.classList.remove('fire');p.remove()},800);qi++;var q=$('qt');if(q)q.textContent=quote()}
 setInterval(function(){var q=$('qt');if(q){qi++;q.textContent=quote()}},7000);
 render();
-var APPV="6";
+var APPV="7";
 (function(){var vs=$("vers");if(vs){vs.innerHTML='Version '+APPV+' · <button type="button" id="upd">Forcer la mise à jour</button>';$("upd").onclick=function(){this.textContent='Mise à jour…';var done=function(){location.reload()};try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return window.caches?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(done,done)}catch(e){done()}}}})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window.self){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(function(r){try{r.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}catch(e){}}
 </script>
