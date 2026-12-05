@@ -53,7 +53,8 @@ input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px
 .pcard img{width:100%;height:100%;object-fit:cover;display:block}
 .pcard img.bgf{position:absolute;inset:0;z-index:-1;filter:blur(8px) brightness(.5) saturate(1.3);transform:scale(1.4)}
 .pcard img.pfg{object-fit:contain}
-.badge{flex:none;width:54px;height:54px;border-radius:50%;background:var(--acc);color:var(--onacc);border:3px solid #000;box-shadow:3px 3px 0 #000;font:400 30px/1 Anton,Impact,sans-serif;display:flex;align-items:center;justify-content:center;transform:rotate(-5deg)}
+.badge{flex:none;width:68px;height:68px;border-radius:50%;overflow:hidden;background:#05070d;border:3px solid var(--acc);box-shadow:0 0 0 2px #000,3px 3px 0 2px #000}
+.badge img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;transform:scale(1.18)}
 .herotxt{flex:1;min-width:0}
 .herotxt .exn{font-size:23px}.sub2{font-size:13px;opacity:.85}.herotxt .bar{margin:8px 0 6px;background:rgba(255,255,255,.12)}
 .grid{display:grid;grid-template-columns:30px repeat(4,1fr);gap:6px;margin-top:10px;align-items:center}
@@ -285,7 +286,7 @@ function recapText(w,s){
 function viewLog(){
   var list=plan(curW,curS),lv=level(),ns=nbS(),x=sess(curW,curS);
   var xt=xpTotal(),nxl=LV[lv+1],hp=nxl?Math.round((xt-LV[lv].min)/(nxl.min-LV[lv].min)*100):100;
-  var h=`<div class="hero"><div class="badge">${lv+1}</div><div class="herotxt"><div class="exn">${LV[lv].n}</div><div class="sub2">${fmt(xt)} XP · bloc ${bloc}</div><div class="bar"><i style="width:${hp}%"></i></div><div class="sub2">${nxl?`Encore ${fmt(nxl.min-xt)} XP pour devenir ${nxl.n}`:'Niveau maximum !'}</div></div></div>`+banner();
+  var h=`<div class="hero"><div class="badge"><img src="lv${lv}.jpg" alt="${LV[lv].n}" style="transform-origin:50% ${lv===5?8:50}%"></div><div class="herotxt"><div class="exn">${LV[lv].n}</div><div class="sub2">${fmt(xt)} XP · bloc ${bloc}</div><div class="bar"><i style="width:${hp}%"></i></div><div class="sub2">${nxl?`Encore ${fmt(nxl.min-xt)} XP pour devenir ${nxl.n}`:'Niveau maximum !'}</div></div></div>`+banner();
   h+='<div class="chips wk">'+[1,2,3,4].map(function(w){var f=DAYS.every(function(s){return full(w,s)});return'<button class="chip'+(f?' full':'')+'" data-w="'+w+'" aria-pressed="'+(w===curW)+'">Sem. '+w+(f?' ✓':'')+'</button>'}).join("")+'</div>';
   h+='<div class="chips">'+DAYS.map(function(s){return'<button class="chip'+(full(curW,s)?' full':'')+'" data-s="'+s+'" aria-pressed="'+(s===curS)+'">'+s+'</button>'}).join("")+'</div>';
   h+=`<div class="box"><div class="exn">Semaine ${curW} · ${curS}</div><div class="sub">${x.dn} séries sur ${x.pl}</div><div class="bar"><i style="width:${Math.round(x.dn/x.pl*100)}%"></i></div><button class="btn2" id="rcp" style="width:100%;margin:12px 0 0">Récap pour mon coach</button><div id="rcbox"></div></div>`;
@@ -739,7 +740,7 @@ function hit(v){v.classList.remove('fire');void v.getBoundingClientRect();v.clas
 setInterval(function(){var q=$('qt');if(q){qi++;q.textContent=quote()}},7000);
 try{xpSync()}catch(e){}
 render();
-var APPV="10";
+var APPV="11";
 (function(){var vs=$("vers");if(vs){vs.innerHTML='Version '+APPV+' · <button type="button" id="upd">Forcer la mise à jour</button>';$("upd").onclick=function(){this.textContent='Mise à jour…';var done=function(){location.reload()};try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return window.caches?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(done,done)}catch(e){done()}}}})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window.self){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(function(r){try{r.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}catch(e){}}
 </script>
