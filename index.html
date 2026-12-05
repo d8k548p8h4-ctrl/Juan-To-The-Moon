@@ -220,10 +220,12 @@ var XPK="salle-xp",BLK="salle-bloc",ARK="salle-arch",xp={},bloc=1,arch=[];
 try{xp=JSON.parse(localStorage.getItem(XPK))||{}}catch(e){xp={}}
 try{bloc=parseInt(localStorage.getItem(BLK))||1}catch(e){bloc=1}
 try{arch=JSON.parse(localStorage.getItem(ARK))||[]}catch(e){arch=[]}
-var XPV={set:5,sess:100,rec:20,week:100,blk:300};
+var XPV={set:5,sess:100,rec:20,week:100,blk:300,step:10};
+var XSK="salle-xps",xstart="";try{xstart=localStorage.getItem(XSK)||""}catch(e){}
+if(!xstart){xstart=today();try{localStorage.setItem(XSK,xstart)}catch(e){}}
 function xpTotal(){var t=0;for(var k in xp)t+=xp[k];return t}
 function xpSync(){
-  var d=0,f={rec:0,sess:0,week:0,blk:0};
+  var d=0,f={rec:0,sess:0,week:0,blk:0,step:0};
   function add(k,v,t){if(xp[k]==null){xp[k]=v;d+=v;if(t)f[t]++}}
   data.forEach(function(r){
     add("s|"+bloc+"|"+r.w+"|"+r.s+"|"+r.ex+"|"+r.j,XPV.set);
@@ -233,10 +235,11 @@ function xpSync(){
   var all=true;
   for(var w=1;w<=4;w++){var wk=true;DAYS.forEach(function(s){if(full(w,s))add("S|"+bloc+"|"+w+"|"+s,XPV.sess,"sess");else{wk=false;all=false}});if(wk)add("W|"+bloc+"|"+w,XPV.week,"week")}
   if(all)add("M|"+bloc,XPV.blk,"blk");
+  for(var dt in steps){if(dt>=xstart&&steps[dt]>=goal)add("P|"+dt,XPV.step,"step")}
   if(d>0)try{localStorage.setItem(XPK,JSON.stringify(xp))}catch(e){}
   return{d:d,f:f}
 }
-function toast(g){var t=g.f,p=["+"+g.d+" XP"];if(t.rec)p.push("Record !");if(t.sess)p.push("Séance terminée !");if(t.week)p.push("Semaine complète !");if(t.blk)p.push("Bloc terminé !");
+function toast(g){var t=g.f,p=["+"+g.d+" XP"];if(t.rec)p.push("Record !");if(t.sess)p.push("Séance terminée !");if(t.week)p.push("Semaine complète !");if(t.blk)p.push("Bloc terminé !");if(t.step)p.push("Objectif pas !");
   var e=document.createElement("div");e.className="toast";e.textContent=p.join(" · ");document.body.appendChild(e);setTimeout(function(){e.remove()},2300)}
 function newBloc(){var g=xpSync();arch=arch.concat(data.map(function(r){r.b=bloc;return r}));data=[];bloc++;
   try{localStorage.setItem(ARK,JSON.stringify(arch));localStorage.setItem(BLK,String(bloc))}catch(e){}
@@ -378,7 +381,7 @@ function walkMsg(v,pc){var left=Math.max(0,goal-v);
 var SKEY="salle-steps",GKEY="salle-goal",steps={},goal=10000,stepDate=today();
 try{steps=JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){steps={}}
 try{goal=parseInt(localStorage.getItem(GKEY))||10000}catch(e){}
-function saveSteps(){try{localStorage.setItem(SKEY,JSON.stringify(steps));localStorage.setItem(GKEY,String(goal))}catch(e){}}
+function saveSteps(){try{localStorage.setItem(SKEY,JSON.stringify(steps));localStorage.setItem(GKEY,String(goal))}catch(e){}try{var g=xpSync();if(g.d>0)toast(g)}catch(e){}}
 function addDays(d,n){var p=d.split("-"),x=new Date(+p[0],p[1]-1,+p[2]+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
 function dlabel(d){if(d===today())return"Aujourd’hui";if(d===addDays(today(),-1))return"Hier";var p=d.split("-");return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}
 function viewPas(){
@@ -392,7 +395,7 @@ function viewPas(){
     bars+='<rect data-d="'+d+'" x="'+x+'" y="'+(100-hh).toFixed(1)+'" width="8" height="'+hh.toFixed(1)+'" rx="2" fill="'+(vals[j]>=goal?'var(--ok)':'var(--acc)')+'"'+(d===stepDate?' stroke="currentColor" stroke-width="1.6"':'')+'/><rect data-d="'+d+'" x="'+(x-1)+'" y="0" width="10" height="100" fill="transparent"/>'});
   var lab=[0,14,29].map(function(j){var p=days[j].split("-");return'<text x="'+(j*10+5)+'" y="113" text-anchor="'+(j===0?'start':j===29?'end':'middle')+'" font-size="9" fill="var(--mut)">'+(+p[2])+'/'+(+p[1])+'</text>'}).join("");
   V.innerHTML='<div class="scene">'+walkScene()+'<div class="bub">'+esc(walkMsg(v,pc))+'</div></div><div class="box"><div class="dnav"><button class="arr" id="pv" aria-label="Jour précédent">‹</button><b>'+esc(dlabel(stepDate))+'</b><button class="arr" id="nx" aria-label="Jour suivant"'+(stepDate>=t?' disabled':'')+'>›</button></div>'
-   +'<div class="num stepnum">'+fmt(v)+'</div><div class="sub" style="text-align:center">pas · objectif '+fmt(goal)+'</div><div class="bar"><i style="width:'+pc+'%;'+(v>=goal?'background:var(--ok)':'')+'"></i></div>'
+   +'<div class="num stepnum">'+fmt(v)+'</div><div class="sub" style="text-align:center">pas · objectif '+fmt(goal)+' · +'+XPV.step+' XP</div><div class="bar"><i style="width:'+pc+'%;'+(v>=goal?'background:var(--ok)':'')+'"></i></div>'
    +'<div class="row"><div><input id="stin" type="number" inputmode="numeric" min="0" aria-label="Nombre de pas" placeholder="Nombre de pas" value="'+(steps[stepDate]!=null?steps[stepDate]:'')+'"></div></div><button class="save num" id="stsv">Enregistrer</button><button class="btn2" id="stpaste" style="width:100%;margin:10px 0 0">Coller mes pas depuis Raccourcis</button>'
    +'<div class="row" style="margin-top:14px"><span class="sub" style="flex:none">Objectif par jour</span><div><input id="gl" type="number" inputmode="numeric" min="1000" step="500" aria-label="Objectif de pas par jour" value="'+goal+'"></div></div></div>'
    +'<div class="box"><div class="exn">30 derniers jours</div><div class="g2"><div><div class="num big">'+fmt(avg)+'</div><div class="sub">pas par jour en moyenne</div></div><div><div class="num big">'+hit+'/30</div><div class="sub">jours objectif atteint</div></div><div><div class="num big">'+fmt(best)+'</div><div class="sub">meilleur jour</div></div><div><div class="num big">'+st+'</div><div class="sub">jour'+(st>1?'s':'')+' d’affilée</div></div></div>'
@@ -539,7 +542,7 @@ function dOut(){
     var d=r.dataset.d,rd=$("rd-"+key);rd.innerHTML=esc(rdText(key,d))+'<button class="lk">Modifier ce jour</button>';
     rd.querySelector(".lk").onclick=function(){dDate=d;viewData();window.scrollTo(0,0)}}})})}
 /* ---------- SAUVEGARDE ---------- */
-var BKEYS=["salle-v1","salle-lv","salle-steps","salle-goal","salle-data","salle-dgoal","salle-xp","salle-bloc","salle-arch"];
+var BKEYS=["salle-v1","salle-lv","salle-steps","salle-goal","salle-data","salle-dgoal","salle-xp","salle-bloc","salle-arch","salle-xps"];
 function bkInit(){
   var ta=$("bk-ta"),msg=$("bk-msg"),armed=false;
   $("bk-ex").onclick=function(){
@@ -727,7 +730,7 @@ function viewBoxer(){
   V.innerHTML=`<div class="box" style="padding:0;overflow:hidden"><div class="photo lv${sl} card" id="stg"><img src="card${sl}.jpg" alt="Ton boxeur" onerror="this.onerror=null;this.src='lv${sl}.jpg'"><div class="lights"></div><div class="aura"></div>${sp}<div class="flash"></div></div></div>
   <div class="quote" id="qt">${quote()}</div><div class="sub" style="margin-bottom:12px">${pvL==null?'Touche l’image pour frapper !':`Aperçu : ${LV[sl].n}${sl>l?' (pas encore débloqué)':''} · <button type="button" class="lk" id="pvx">Revenir à mon niveau</button>`}</div>
   <div class="box"><div class="exn">${LV[l].n}</div><div class="sub">${fmt(n)} XP · bloc ${bloc}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="sub">${nx?`Encore ${fmt(nx.min-n)} XP pour devenir ${nx.n}`:'Niveau maximum atteint !'}</div></div>
-  <div class="box"><div class="exn">Gagner de l’XP</div><div class="xpl"><span>Série validée</span><b>+${XPV.set}</b></div><div class="xpl"><span>Séance terminée</span><b>+${XPV.sess}</b></div><div class="xpl"><span>Record (plus lourd ou plus de reps que la semaine d’avant)</span><b>+${XPV.rec}</b></div><div class="xpl"><span>Semaine complète (4 séances)</span><b>+${XPV.week}</b></div><div class="xpl"><span>Bloc complet (16 séances)</span><b>+${XPV.blk}</b></div></div>
+  <div class="box"><div class="exn">Gagner de l’XP</div><div class="xpl"><span>Série validée</span><b>+${XPV.set}</b></div><div class="xpl"><span>Séance terminée</span><b>+${XPV.sess}</b></div><div class="xpl"><span>Record (plus lourd ou plus de reps que la semaine d’avant)</span><b>+${XPV.rec}</b></div><div class="xpl"><span>Semaine complète (4 séances)</span><b>+${XPV.week}</b></div><div class="xpl"><span>Bloc complet (16 séances)</span><b>+${XPV.blk}</b></div><div class="xpl"><span>Objectif de pas atteint (par jour)</span><b>+${XPV.step}</b></div></div>
   <div class="box"><div class="exn">Niveaux</div><div class="sub" style="margin:-4px 0 6px">Touche un niveau pour voir son image</div>${LV.map(function(x,i){return `<div class="lad ${i<=l?'okl':''}" data-l="${i}" style="cursor:pointer"><span class="pcard lth">${pimg(i)}</span><span>${i<=l?'✓':'🔒'}</span><b>${x.n}</b><em>${fmt(x.min)} XP</em></div>`}).join('')}</div>`;
 }
 var POW=['PAF !','BAM !','POW !','CLAC !'];
@@ -736,7 +739,7 @@ function hit(v){v.classList.remove('fire');void v.getBoundingClientRect();v.clas
 setInterval(function(){var q=$('qt');if(q){qi++;q.textContent=quote()}},7000);
 try{xpSync()}catch(e){}
 render();
-var APPV="9";
+var APPV="10";
 (function(){var vs=$("vers");if(vs){vs.innerHTML='Version '+APPV+' · <button type="button" id="upd">Forcer la mise à jour</button>';$("upd").onclick=function(){this.textContent='Mise à jour…';var done=function(){location.reload()};try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return window.caches?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(done,done)}catch(e){done()}}}})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window.self){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(function(r){try{r.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}catch(e){}}
 </script>
