@@ -383,6 +383,25 @@ var SKEY="salle-steps",GKEY="salle-goal",steps={},goal=10000,stepDate=today();
 try{steps=JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){steps={}}
 try{goal=parseInt(localStorage.getItem(GKEY))||10000}catch(e){}
 function saveSteps(){try{localStorage.setItem(SKEY,JSON.stringify(steps));localStorage.setItem(GKEY,String(goal))}catch(e){}try{var g=xpSync();if(g.d>0)toast(g)}catch(e){}}
+var GH={o:"d8k548p8h4-ctrl",r:"Juan-To-The-Moon",b:"steps-data"},GAK="salle-gh",gha={},ghi={t:0,msg:"Pas encore de synchro."},ghBusy=false;
+try{gha=JSON.parse(localStorage.getItem(GAK))||{}}catch(e){gha={}}
+function ghStatus(){var e=$("ghst");if(!e)return;e.innerHTML=esc(ghi.msg)+' <button type="button" class="lk" id="ghrf">↻ Actualiser</button>';var b=$("ghrf");if(b)b.onclick=function(){ghSync()}}
+function ghSync(){
+  if(ghBusy)return;ghBusy=true;
+  fetch("https://api.github.com/repos/"+GH.o+"/"+GH.r+"/git/trees/"+GH.b+"?recursive=1",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"})
+  .then(function(r){if(!r.ok)throw new Error(r.status===404?"données introuvables":"erreur "+r.status);return r.json()})
+  .then(function(j){
+    var best={};
+    (j.tree||[]).forEach(function(t){var m=/^steps\/(\d{4}-\d{2}-\d{2})_(\d+)(?:[.,]\d+)?\.txt$/.exec(t.path);if(m){var n=parseInt(m[2],10);if(!(best[m[1]]>=n))best[m[1]]=n}});
+    var days=Object.keys(best).sort(),chg=0;
+    days.forEach(function(d){if(gha[d]!==best[d]){gha[d]=best[d];steps[d]=best[d];chg++}});
+    var last=days[days.length-1];
+    ghi={t:Date.now(),msg:last?"Synchro OK · dernier : "+fmt(best[last])+" pas le "+sd(last):"Synchro OK · aucune donnée reçue pour l’instant."};
+    if(chg){try{localStorage.setItem(GAK,JSON.stringify(gha))}catch(e){}saveSteps();if(tab==="pas"||tab==="data")render()}
+    ghStatus()
+  }).catch(function(e){ghi={t:Date.now(),msg:"Synchro impossible ("+(e&&e.message&&e.message!=="Failed to fetch"?e.message:"pas de réseau")+")."};ghStatus()}).then(function(){ghBusy=false})
+}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")ghSync()});
 function addDays(d,n){var p=d.split("-"),x=new Date(+p[0],p[1]-1,+p[2]+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
 function dlabel(d){if(d===today())return"Aujourd’hui";if(d===addDays(today(),-1))return"Hier";var p=d.split("-");return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}
 function viewPas(){
@@ -397,7 +416,7 @@ function viewPas(){
   var lab=[0,14,29].map(function(j){var p=days[j].split("-");return'<text x="'+(j*10+5)+'" y="113" text-anchor="'+(j===0?'start':j===29?'end':'middle')+'" font-size="9" fill="var(--mut)">'+(+p[2])+'/'+(+p[1])+'</text>'}).join("");
   V.innerHTML='<div class="scene">'+walkScene()+'<div class="bub">'+esc(walkMsg(v,pc))+'</div></div><div class="box"><div class="dnav"><button class="arr" id="pv" aria-label="Jour précédent">‹</button><b>'+esc(dlabel(stepDate))+'</b><button class="arr" id="nx" aria-label="Jour suivant"'+(stepDate>=t?' disabled':'')+'>›</button></div>'
    +'<div class="num stepnum">'+fmt(v)+'</div><div class="sub" style="text-align:center">pas · objectif '+fmt(goal)+' · +'+XPV.step+' XP</div><div class="bar"><i style="width:'+pc+'%;'+(v>=goal?'background:var(--ok)':'')+'"></i></div>'
-   +'<div class="row"><div><input id="stin" type="number" inputmode="numeric" min="0" aria-label="Nombre de pas" placeholder="Nombre de pas" value="'+(steps[stepDate]!=null?steps[stepDate]:'')+'"></div></div><button class="save num" id="stsv">Enregistrer</button><button class="btn2" id="stpaste" style="width:100%;margin:10px 0 0">Coller mes pas depuis Raccourcis</button>'
+   +'<div class="row"><div><input id="stin" type="number" inputmode="numeric" min="0" aria-label="Nombre de pas" placeholder="Nombre de pas" value="'+(steps[stepDate]!=null?steps[stepDate]:'')+'"></div></div><button class="save num" id="stsv">Enregistrer</button><button class="btn2" id="stpaste" style="width:100%;margin:10px 0 0">Coller mes pas depuis Raccourcis</button><div class="sub" id="ghst" style="text-align:center;margin-top:10px"></div>'
    +'<div class="row" style="margin-top:14px"><span class="sub" style="flex:none">Objectif par jour</span><div><input id="gl" type="number" inputmode="numeric" min="1000" step="500" aria-label="Objectif de pas par jour" value="'+goal+'"></div></div></div>'
    +'<div class="box"><div class="exn">30 derniers jours</div><div class="g2"><div><div class="num big">'+fmt(avg)+'</div><div class="sub">pas par jour en moyenne</div></div><div><div class="num big">'+hit+'/30</div><div class="sub">jours objectif atteint</div></div><div><div class="num big">'+fmt(best)+'</div><div class="sub">meilleur jour</div></div><div><div class="num big">'+st+'</div><div class="sub">jour'+(st>1?'s':'')+' d’affilée</div></div></div>'
    +'<svg class="bars" viewBox="0 0 300 118" role="img" aria-label="Pas par jour sur 30 jours">'+bars+'<line x1="0" x2="300" y1="'+gy+'" y2="'+gy+'" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" opacity=".6"/>'+lab+'</svg><div class="sub">Ligne pointillée : ton objectif. Touche une barre pour changer de jour.</div></div>';
@@ -405,6 +424,7 @@ function viewPas(){
   $("nx").onclick=function(){if(stepDate<t){stepDate=addDays(stepDate,1);viewPas()}};
   $("stsv").onclick=function(){var x=$("stin").value;if(x===""){delete steps[stepDate]}else{var n=parseInt(x,10);if(isNaN(n)||n<0){$("stin").focus();return}steps[stepDate]=n}saveSteps();viewPas()};
   $("stpaste").onclick=function(){var b=this;try{navigator.clipboard.readText().then(function(t){var o=parseClip(t),m=String(t).replace(/\s/g,"").match(/\d+([.,]\d+)?/),n=o&&o.pas!=null?Math.round(o.pas):(o?NaN:(m?Math.round(parseFloat(m[0].replace(",","."))):NaN));if(isNaN(n)||n<=0||n>200000){b.textContent="Rien de valide dans le presse-papiers";return}steps[stepDate]=n;saveSteps();viewPas()},function(){b.textContent="Autorise le collage, puis réessaie"})}catch(e){b.textContent="Collage impossible ici"}};
+  ghStatus();if(Date.now()-ghi.t>60000)ghSync();
   $("gl").onchange=function(){var n=parseInt(this.value,10);if(!isNaN(n)&&n>=1000){goal=n;saveSteps()}viewPas()};
   V.querySelectorAll("rect[data-d]").forEach(function(r){r.onclick=function(){stepDate=r.dataset.d;viewPas()}});
 }
@@ -543,7 +563,7 @@ function dOut(){
     var d=r.dataset.d,rd=$("rd-"+key);rd.innerHTML=esc(rdText(key,d))+'<button class="lk">Modifier ce jour</button>';
     rd.querySelector(".lk").onclick=function(){dDate=d;viewData();window.scrollTo(0,0)}}})})}
 /* ---------- SAUVEGARDE ---------- */
-var BKEYS=["salle-v1","salle-lv","salle-steps","salle-goal","salle-data","salle-dgoal","salle-xp","salle-bloc","salle-arch","salle-xps"];
+var BKEYS=["salle-v1","salle-lv","salle-steps","salle-goal","salle-data","salle-dgoal","salle-xp","salle-bloc","salle-arch","salle-xps","salle-gh"];
 function bkInit(){
   var ta=$("bk-ta"),msg=$("bk-msg"),armed=false;
   $("bk-ex").onclick=function(){
@@ -740,7 +760,8 @@ function hit(v){v.classList.remove('fire');void v.getBoundingClientRect();v.clas
 setInterval(function(){var q=$('qt');if(q){qi++;q.textContent=quote()}},7000);
 try{xpSync()}catch(e){}
 render();
-var APPV="11";
+setTimeout(ghSync,600);
+var APPV="12";
 (function(){var vs=$("vers");if(vs){vs.innerHTML='Version '+APPV+' · <button type="button" id="upd">Forcer la mise à jour</button>';$("upd").onclick=function(){this.textContent='Mise à jour…';var done=function(){location.reload()};try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return window.caches?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(done,done)}catch(e){done()}}}})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window.self){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(function(r){try{r.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}catch(e){}}
 </script>
