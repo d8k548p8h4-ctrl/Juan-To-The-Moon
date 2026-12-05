@@ -90,6 +90,7 @@ svg.ch{width:100%;height:120px;display:block;margin-top:8px}
 @keyframes fl2{0%{opacity:.7}100%{opacity:0}}
 .pow{position:absolute;font-size:44px;color:#ffd24f;-webkit-text-stroke:2px #1a1210;text-shadow:3px 3px 0 #d6353a;transform:rotate(-8deg);pointer-events:none;animation:pw .8s ease-out forwards}
 @keyframes pw{0%{opacity:0;transform:scale(.4) rotate(-8deg)}25%{opacity:1;transform:scale(1.2) rotate(-8deg)}100%{opacity:0;transform:scale(1.5) translateY(-20px) rotate(-8deg)}}
+.vers{text-align:center;font-size:12px;color:var(--mut);margin:18px 0 6px}.vers button{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;padding:6px;cursor:pointer}
 .lad{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);color:var(--mut)}
 .lad:first-of-type{border-top:0}.lad b{flex:1;font-weight:600}.lad em{font-style:normal;font-size:13px}.lad.okl{color:var(--ink)}
 .lth{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:50% 14%;border:2px solid var(--edge);flex:none;background:#05070d}.lad:not(.okl) .lth{filter:grayscale(1) brightness(.3) blur(1.5px)}
@@ -168,6 +169,7 @@ svg.bars{width:100%;height:auto;display:block;margin-top:10px;color:var(--ink)}
 <button role="tab" data-t="boxer"><span class="ic">🥊</span><span>Boxeur</span></button>
 </nav>
 <div id="v"></div>
+<div class="vers" id="vers"></div>
 </main>
 <script>
 var KEY="salle-v1",data=[],tab="log",sel=null,curW=1,curS="Push";
@@ -687,7 +689,9 @@ document.addEventListener('click',function(e){var s=e.target.closest?e.target.cl
 function hit(v){v.classList.remove('fire');void v.getBoundingClientRect();v.classList.add('fire');var p=document.createElement('b');p.className='pow';p.textContent=POW[Math.floor(Math.random()*POW.length)];p.style.left=(10+Math.random()*30)+'%';p.style.top=(38+Math.random()*16)+'%';v.appendChild(p);setTimeout(function(){v.classList.remove('fire');p.remove()},800);qi++;var q=$('qt');if(q)q.textContent=quote()}
 setInterval(function(){var q=$('qt');if(q){qi++;q.textContent=quote()}},7000);
 render();
-if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window.self){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}}
+var APPV="4";
+(function(){var vs=$("vers");if(vs){vs.innerHTML='Version '+APPV+' · <button type="button" id="upd">Forcer la mise à jour</button>';$("upd").onclick=function(){this.textContent='Mise à jour…';var done=function(){location.reload()};try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return window.caches?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(done,done)}catch(e){done()}}}})();
+if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window.self){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(function(r){try{r.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}catch(e){}}
 </script>
 </body>
 </html>
