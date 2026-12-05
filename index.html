@@ -315,7 +315,7 @@ function viewPas(){
   $("pv").onclick=function(){stepDate=addDays(stepDate,-1);viewPas()};
   $("nx").onclick=function(){if(stepDate<t){stepDate=addDays(stepDate,1);viewPas()}};
   $("stsv").onclick=function(){var x=$("stin").value;if(x===""){delete steps[stepDate]}else{var n=parseInt(x,10);if(isNaN(n)||n<0){$("stin").focus();return}steps[stepDate]=n}saveSteps();viewPas()};
-  $("stpaste").onclick=function(){var b=this;try{navigator.clipboard.readText().then(function(t){var m=String(t).replace(/\s/g,"").match(/\d+([.,]\d+)?/),n=m?Math.round(parseFloat(m[0].replace(",","."))):NaN;if(isNaN(n)||n<=0||n>200000){b.textContent="Rien de valide dans le presse-papiers";return}steps[stepDate]=n;saveSteps();viewPas()},function(){b.textContent="Autorise le collage, puis réessaie"})}catch(e){b.textContent="Collage impossible ici"}};
+  $("stpaste").onclick=function(){var b=this;try{navigator.clipboard.readText().then(function(t){var o=parseClip(t),m=String(t).replace(/\s/g,"").match(/\d+([.,]\d+)?/),n=o&&o.pas!=null?Math.round(o.pas):(o?NaN:(m?Math.round(parseFloat(m[0].replace(",","."))):NaN));if(isNaN(n)||n<=0||n>200000){b.textContent="Rien de valide dans le presse-papiers";return}steps[stepDate]=n;saveSteps();viewPas()},function(){b.textContent="Autorise le collage, puis réessaie"})}catch(e){b.textContent="Collage impossible ici"}};
   $("gl").onchange=function(){var n=parseInt(this.value,10);if(!isNaN(n)&&n>=1000){goal=n;saveSteps()}viewPas()};
   V.querySelectorAll("rect[data-d]").forEach(function(r){r.onclick=function(){stepDate=r.dataset.d;viewPas()}});
 }
@@ -340,6 +340,7 @@ function slopeW(n){var ds=lastDays(n),p=[];ds.forEach(function(d,i){var v=dayVal
   if(p.length<3||p[p.length-1][0]-p[0][0]<6)return null;var mx=0,my=0,nu=0,de=0;p.forEach(function(q){mx+=q[0];my+=q[1]});mx/=p.length;my/=p.length;
   p.forEach(function(q){nu+=(q[0]-mx)*(q[1]-my);de+=(q[0]-mx)*(q[0]-mx)});return de?nu/de:null}
 function latestW(){var ds=lastDays(90),i;for(i=ds.length-1;i>=0;i--){var v=dayVal(ds[i],"w");if(v!=null)return v}return null}
+function parseClip(t){var o={},re=/(kcal|pas|p|g|l|w)\s*=\s*([^;\n]+)/gi,m,any=false;while((m=re.exec(String(t)))){var v=parseFloat(m[2].replace(/\s/g,"").replace(",","."));if(!isNaN(v)&&v>0){o[m[1].toLowerCase()]=v;any=true}}return any?o:null}
 function tile(id,lab,unit,val,cls,ph,mode){return'<label class="tile '+cls+'"><span class="tl">'+lab+'</span><span class="tv"><input id="'+id+'" type="text" inputmode="'+(mode||"numeric")+'" autocomplete="off" enterkeyhint="next" placeholder="'+ph+'" value="'+(val==null?"":String(val).replace(".",","))+'"><i>'+unit+'</i></span></label>'}
 function viewData(){
   var t=today(),e=dd[dDate]||{};
@@ -347,7 +348,7 @@ function viewData(){
    +'<div class="tiles">'+tile("d-w","Poids du corps","kg",e.w,"","0,0","decimal")+tile("d-s","Pas","pas",steps[dDate],"","0")+'</div>'
    +'<div class="tiles1">'+tile("d-k","Calories","kcal",e.k,"","0")+'</div>'
    +'<div class="tiles3">'+tile("d-p","Protéines","g",e.p,"tp","0")+tile("d-g","Glucides","g",e.g,"tg","0")+tile("d-l","Lipides","g",e.l,"tl2","0")+'</div>'
-   +'<div class="saved" id="dsv" aria-live="polite">✓ Enregistré</div><div id="dlive"></div>'
+   +'<div class="saved" id="dsv" aria-live="polite">✓ Enregistré</div><button class="btn2" id="dpaste" style="width:100%;margin:0 0 4px">Coller mon bilan depuis Raccourcis</button><div id="dlive"></div>'
    +'<details class="goals"><summary>Mes objectifs</summary><div class="tiles3">'+tile("g-k","Calories","kcal",dg.k,"","—")+tile("g-p","Protéines","g",dg.p,"","—")+tile("g-w","Poids cible","kg",dg.w,"","—","decimal")+'</div></details></div>'
    +'<div class="seg" role="group" aria-label="Période des graphiques">'+[7,30,90].map(function(n){return'<button data-n="'+n+'" aria-pressed="'+(dPer===n)+'">'+n+' jours</button>'}).join("")+'</div><div id="dout"></div>'
    +'<div class="box bk"><div class="exn">Sauvegarde</div><div class="sub">Tes données restent dans ce navigateur. Copie-les pour les garder ou les transférer vers une autre adresse.</div><textarea id="bk-ta" aria-label="Données à copier ou à importer" placeholder="Colle ici des données copiées pour les importer" spellcheck="false"></textarea><button class="btn2" id="bk-ex">Copier mes données</button><button class="btn2" id="bk-im">Importer</button><div class="sub" id="bk-msg" style="margin-top:10px"></div></div>';
@@ -359,6 +360,8 @@ function viewData(){
     setF(dDate,map[id],num(this.value));
     if(id==="d-p"||id==="d-g"||id==="d-l"){var m=mk(dd[dDate]);$("d-k").placeholder=m>0?"≈ "+fmt(m):"0"}
     dLive();dOut();var sv=$("dsv");sv.classList.add("on");clearTimeout(svT);svT=setTimeout(function(){sv.classList.remove("on")},1400)}});
+  $("dpaste").onclick=function(){var b=this;try{navigator.clipboard.readText().then(function(t){var o=parseClip(t);if(!o){b.textContent="Format non reconnu (kcal=…;p=…;g=…;l=…)";return}
+    var map={kcal:"k",p:"p",g:"g",l:"l",w:"w",pas:"s"};Object.keys(o).forEach(function(k){setF(dDate,map[k],k==="w"?Math.round(o[k]*10)/10:Math.round(o[k]))});viewData();var sv=$("dsv");sv.classList.add("on");clearTimeout(svT);svT=setTimeout(function(){sv.classList.remove("on")},1400)},function(){b.textContent="Autorise le collage, puis réessaie"})}catch(x){b.textContent="Collage impossible ici"}};
   var m0=mk(e);if(m0>0&&e.k==null)$("d-k").placeholder="≈ "+fmt(m0);
   ["g-k","g-p","g-w"].forEach(function(id){$(id).oninput=function(){var k=id.slice(2),v=num(this.value);dg[k]=(k!=="w"&&v!=null)?Math.round(v):v;saveDD();dLive();dOut()}});
   V.querySelectorAll(".seg button").forEach(function(b){b.onclick=function(){dPer=+b.dataset.n;V.querySelectorAll(".seg button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});dOut()}});
