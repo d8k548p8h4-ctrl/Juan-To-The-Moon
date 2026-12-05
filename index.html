@@ -48,8 +48,8 @@ input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px
 .bar i{display:block;height:100%;background:var(--acc)}
 .bar.sm{height:10px;margin:0;flex:1}
 .ban{background:var(--acc);color:var(--onacc)}
-.hero{position:relative;height:150px;overflow:hidden;border:3px solid var(--edge);border-radius:6px;box-shadow:5px 5px 0 var(--edge);margin-bottom:16px}
-.hero img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+.hero{position:relative;height:150px;overflow:hidden;background:#05070d;border:3px solid var(--edge);border-radius:6px;box-shadow:5px 5px 0 var(--edge);margin-bottom:16px}
+.hero img{position:absolute;right:0;top:0;width:58%;height:100%;object-fit:cover;object-position:50% 22%;display:block;-webkit-mask-image:linear-gradient(to right,transparent,#000 42%);mask-image:linear-gradient(to right,transparent,#000 42%)}
 .herotxt{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 8px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff}
 .herotxt .exn{font-size:24px}.sub2{font-size:13px;opacity:.85}
 .grid{display:grid;grid-template-columns:30px repeat(4,1fr);gap:6px;margin-top:10px;align-items:center}
@@ -68,7 +68,8 @@ input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px
 svg.ch{width:100%;height:120px;display:block;margin-top:8px}
 .quote{font-size:21px;text-transform:uppercase;color:var(--acc);margin:12px 0 4px;min-height:56px}
 .photo{position:relative;overflow:hidden;cursor:pointer;background:#05070d;touch-action:manipulation}
-.photo img{width:100%;display:block;transform-origin:50% 38%;animation:kb 9s ease-in-out infinite alternate}
+.photo{aspect-ratio:3/5}
+.photo img{width:100%;height:100%;object-fit:cover;object-position:50% 0%;display:block;transform-origin:50% 38%;animation:kb 9s ease-in-out infinite alternate}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.045)}}
 .lights{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle at 8% 2%,rgba(255,255,255,.55),transparent 15%),radial-gradient(circle at 47% 3%,rgba(255,255,255,.5),transparent 14%),radial-gradient(circle at 78% 7%,rgba(255,255,255,.5),transparent 14%),radial-gradient(circle at 95% 14%,rgba(255,200,200,.5),transparent 13%);animation:lt 2.8s ease-in-out infinite alternate}
 @keyframes lt{from{opacity:.25}to{opacity:.95}}
@@ -90,6 +91,7 @@ svg.ch{width:100%;height:120px;display:block;margin-top:8px}
 @keyframes pw{0%{opacity:0;transform:scale(.4) rotate(-8deg)}25%{opacity:1;transform:scale(1.2) rotate(-8deg)}100%{opacity:0;transform:scale(1.5) translateY(-20px) rotate(-8deg)}}
 .lad{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);color:var(--mut)}
 .lad:first-of-type{border-top:0}.lad b{flex:1;font-weight:600}.lad em{font-style:normal;font-size:13px}.lad.okl{color:var(--ink)}
+.lth{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:50% 14%;border:2px solid var(--edge);flex:none;background:#05070d}.lad:not(.okl) .lth{filter:grayscale(1) brightness(.3) blur(1.5px)}
 .empty{color:var(--mut);padding:8px 0}
 .dnav{display:flex;align-items:center;gap:10px}.dnav b{flex:1;text-align:center;font-weight:600}
 .arr{width:44px;height:44px;border:3px solid var(--edge);background:var(--surf);color:var(--ink);font:700 20px sans-serif;border-radius:6px}
@@ -235,7 +237,7 @@ function recapText(w,s){
   return L.join("\n")}
 function viewLog(){
   var list=plan(curW,curS),lv=level(),ns=nbS(),x=sess(curW,curS);
-  var h=`<div class="hero"><img src="boxer.jpg" alt=""><div class="herotxt"><div class="exn">${LV[lv].n}</div><div class="sub2">${ns} séance${ns>1?'s':''} sur 16 ce mois-ci</div></div></div>`+banner();
+  var h=`<div class="hero"><img src="lv${lv}.jpg" alt="" onerror="this.onerror=null;this.src='boxer.jpg'" style="object-position:50% ${[34,32,28,26,0,0][lv]}%"><div class="herotxt"><div class="exn">${LV[lv].n}</div><div class="sub2">${ns} séance${ns>1?'s':''} sur 16 ce mois-ci</div></div></div>`+banner();
   h+='<div class="chips wk">'+[1,2,3,4].map(function(w){var f=DAYS.every(function(s){return full(w,s)});return'<button class="chip'+(f?' full':'')+'" data-w="'+w+'" aria-pressed="'+(w===curW)+'">Sem. '+w+(f?' ✓':'')+'</button>'}).join("")+'</div>';
   h+='<div class="chips">'+DAYS.map(function(s){return'<button class="chip'+(full(curW,s)?' full':'')+'" data-s="'+s+'" aria-pressed="'+(s===curS)+'">'+s+'</button>'}).join("")+'</div>';
   h+=`<div class="box"><div class="exn">Semaine ${curW} · ${curS}</div><div class="sub">${x.dn} séries sur ${x.pl}</div><div class="bar"><i style="width:${Math.round(x.dn/x.pl*100)}%"></i></div><button class="btn2" id="rcp" style="width:100%;margin:12px 0 0">Récap pour mon coach</button><div id="rcbox"></div></div>`;
@@ -674,10 +676,10 @@ function viewBoxer(){
   var n=nbS(),l=level(),nx=LV[l+1],pct=nx?Math.round((n-LV[l].min)/(nx.min-LV[l].min)*100):100;
   try{localStorage.setItem('salle-lv',String(l))}catch(e){}
   var sp='';for(var i=0;i<6+l*3;i++){sp+='<i class="sp" style="left:'+(Math.random()*92+4).toFixed(0)+'%;top:'+(Math.random()*70+18).toFixed(0)+'%;animation-delay:'+(Math.random()*5).toFixed(1)+'s;animation-duration:'+(3+Math.random()*3).toFixed(1)+'s"></i>'}
-  V.innerHTML=`<div class="box" style="padding:0;overflow:hidden"><div class="photo lv${l}" id="stg"><img src="boxer.jpg" alt="Ton boxeur"><div class="lights"></div><div class="aura"></div>${sp}<div class="flash"></div><div class="lvtag">${LV[l].n}</div></div></div>
+  V.innerHTML=`<div class="box" style="padding:0;overflow:hidden"><div class="photo lv${l}" id="stg"><img src="lv${l}.jpg" alt="Ton boxeur" onerror="this.onerror=null;this.src='boxer.jpg'"><div class="lights"></div><div class="aura"></div>${sp}<div class="flash"></div><div class="lvtag">${LV[l].n}</div></div></div>
   <div class="quote" id="qt">${quote()}</div><div class="sub" style="margin-bottom:12px">Touche l’image pour frapper !</div>
   <div class="box"><div class="exn">${LV[l].n}</div><div class="sub">${n} séance${n>1?'s':''} sur 16 ce mois-ci</div><div class="bar"><i style="width:${pct}%"></i></div><div class="sub">${nx?`Encore ${nx.min-n} séance${nx.min-n>1?'s':''} pour devenir ${nx.n}`:'Niveau maximum : mois terminé !'}</div></div>
-  <div class="box"><div class="exn">Niveaux</div>${LV.map(function(x,i){return `<div class="lad ${i<=l?'okl':''}"><span>${i<=l?'✓':'🔒'}</span><b>${x.n}</b><em>${x.min} séance${x.min>1?'s':''}</em></div>`}).join('')}</div>`;
+  <div class="box"><div class="exn">Niveaux</div>${LV.map(function(x,i){return `<div class="lad ${i<=l?'okl':''}"><img class="lth" src="lv${i}.jpg" alt=""><span>${i<=l?'✓':'🔒'}</span><b>${x.n}</b><em>${x.min} séance${x.min>1?'s':''}</em></div>`}).join('')}</div>`;
 }
 var POW=['PAF !','BAM !','POW !','CLAC !'];
 document.addEventListener('click',function(e){var s=e.target.closest?e.target.closest('#stg'):null;if(s)hit(s)});
