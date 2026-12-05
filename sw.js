@@ -1,5 +1,5 @@
-const V = "jttm-v6";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icon.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "boxer.jpg", "lv0.jpg", "lv1.jpg", "lv2.jpg", "lv3.jpg", "lv4.jpg", "lv5.jpg", "fb0.jpg", "card1.jpg", "card2.jpg", "card3.jpg", "card4.jpg", "card5.jpg"];
+const V = "jttm-v7";
+const FILES = ["./", "index.html", "manifest.webmanifest", "icon.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "boxer.jpg", "lv0.jpg", "lv1.jpg", "lv2.jpg", "lv3.jpg", "lv4.jpg", "lv5.jpg", "card0.jpg", "card1.jpg", "card2.jpg", "card3.jpg", "card4.jpg", "card5.jpg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
