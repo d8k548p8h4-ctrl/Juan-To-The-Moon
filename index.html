@@ -314,11 +314,24 @@ function viewLog(){
   V.querySelectorAll(".chip[data-w]").forEach(function(b){b.onclick=function(){curW=+b.dataset.w;viewLog()}});
   V.querySelectorAll(".chip[data-s]").forEach(function(b){b.onclick=function(){curS=b.dataset.s;viewLog()}});
   $("rcp").onclick=function(){var t=recapText(curW,curS),b=$("rcbox");
-    b.innerHTML='<textarea id="rctx" class="rct" rows="15" aria-label="Récap de la séance" spellcheck="false"></textarea><div class="row"><button class="btn2" id="rcs" style="margin:0;flex:1">Envoyer</button><button class="btn2" id="rcc" style="margin:0;flex:1">Copier</button></div><div class="sub" id="rcm" style="margin-top:8px">Tu peux modifier le texte avant de l’envoyer.</div>';
+    b.innerHTML='<textarea id="rctx" class="rct" rows="15" aria-label="Récap de la séance" spellcheck="false"></textarea><div class="sub" style="margin:12px 0 6px">WhatsApp de ton coach (gardé sur ce téléphone) :</div><input id="rcn" type="tel" inputmode="tel" autocomplete="off" placeholder="06 12 34 56 78 ou +33 6 12 34 56 78" aria-label="Numéro WhatsApp du coach" style="width:100%;margin-bottom:12px"><div class="row"><button class="btn2" id="rcs" style="margin:0;flex:1">Envoyer</button><button class="btn2" id="rcc" style="margin:0;flex:1">Copier</button></div><div class="sub" id="rcm" style="margin-top:8px">Envoyer ouvre la discussion avec ton coach sur WhatsApp, texte prêt : il te reste à appuyer sur envoyer. Tu peux modifier le texte avant.</div>';
     var ta=$("rctx"),m=$("rcm");ta.value=t;
     var copy=function(){try{navigator.clipboard.writeText(ta.value).then(function(){m.textContent="✓ Copié : colle-le dans ta conversation avec ton coach."},function(){ta.select();m.textContent="Sélectionne le texte et copie-le."})}catch(e){ta.select();m.textContent="Sélectionne le texte et copie-le."}};
     $("rcc").onclick=copy;
-    $("rcs").onclick=function(){if(navigator.share){navigator.share({text:ta.value}).catch(function(){})}else copy()};
+    var CK="salle-coach",rcn=$("rcn");
+    try{rcn.value=localStorage.getItem(CK)||""}catch(e){}
+    rcn.onchange=function(){try{localStorage.setItem(CK,rcn.value.trim())}catch(e){}};
+    var waNum=function(raw){var p=String(raw||"").trim(),plus=p.charAt(0)==="+",n=p.replace(/\D/g,"");
+      if(!n)return"";
+      if(!plus){if(n.indexOf("00")===0)n=n.slice(2);else if(n.length===10&&n.charAt(0)==="0")n="33"+n.slice(1);else if(n.length===9&&/^[67]/.test(n))n="33"+n}
+      if(n.indexOf("330")===0&&n.length===12)n="33"+n.slice(3);
+      return n.length>=8&&n.length<=15?n:""};
+    $("rcs").onclick=function(){var n=waNum(rcn.value);
+      if(!n){m.textContent="Entre le numéro WhatsApp de ton coach (ex. 06 12 34 56 78) pour l’envoyer directement.";rcn.focus();return}
+      try{localStorage.setItem(CK,rcn.value.trim())}catch(e){}
+      var u="https://wa.me/"+n+"?text="+encodeURIComponent(ta.value),w=null;
+      try{w=window.open(u,"_blank")}catch(e){}
+      if(!w)location.href=u};
     ta.scrollIntoView({behavior:"smooth",block:"center"})};
   V.querySelectorAll(".ok").forEach(function(b){b.onclick=function(){
     var i=+b.dataset.i,j=+b.dataset.j,ex=list[i][0],e=entry(curW,curS,ex,j);
@@ -641,7 +654,7 @@ setInterval(function(){var q=$('qt');if(q){qi++;q.textContent=quote()}},7000);
 try{xpSync()}catch(e){}
 render();
 setTimeout(ghSync,600);
-var APPV="20";
+var APPV="21";
 (function(){var vs=$("vers");if(vs){vs.innerHTML='Version '+APPV+' · <button type="button" id="upd">Forcer la mise à jour</button>';$("upd").onclick=function(){this.textContent='Mise à jour…';var done=function(){location.reload()};try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return window.caches?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(done,done)}catch(e){done()}}}})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window.self){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(function(r){try{r.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}catch(e){}}
 </script>
