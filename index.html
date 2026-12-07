@@ -44,7 +44,8 @@ input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px
 .ok.on{background:var(--ok);color:#fff;box-shadow:3px 3px 0 var(--edge)}
 .sr.done input{border-color:var(--ok);font-weight:600}
 .dots{display:flex;align-items:center;gap:6px;margin-top:10px}.dots i{flex:1;max-width:46px;height:10px;border:2px solid var(--edge);border-radius:5px;background:var(--bg)}.dots i.on{background:var(--ok)}.dots b{font:400 16px Anton,Impact,sans-serif;letter-spacing:.03em;margin-left:6px;color:var(--ink)}
-.sr{gap:6px}.sr .sn{width:26px}.sr input{padding:10px 8px}.sr .rr{flex:.68}.sr .rr select{display:block;width:100%;font:500 16px Barlow,sans-serif;color:var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 5px center;border:2px solid var(--edge);border-radius:6px;padding:10px 14px 10px 4px;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;margin:0;min-height:46px}.sr .rr select.emp{color:var(--mut)}.sr.done .rr select{border-color:var(--ok);font-weight:600}select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.shd{gap:6px;margin:14px 0 -2px;font:600 10px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);text-align:center}.shd .sn{font:600 10px Barlow,sans-serif;letter-spacing:.05em;color:var(--mut);text-align:left}.shd .rr{flex:.68}.shd .okp{flex:none;width:46px}
+.sr{gap:6px}.sr .sn,.shd .sn{width:30px;text-align:left}.sr input{padding:10px 8px}.sr .rr{flex:.68}.sr .rr select{display:block;width:100%;font:500 16px Barlow,sans-serif;color:var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 5px center;border:2px solid var(--edge);border-radius:6px;padding:10px 14px 10px 4px;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;margin:0;min-height:46px}.sr .rr select.emp{color:var(--mut)}.sr.done .rr select{border-color:var(--ok);font-weight:600}select:focus{outline:2px solid var(--acc);outline-offset:1px}
 .btn2{border:2px solid var(--edge);background:var(--surf);color:var(--ink);font:600 15px Barlow,sans-serif;padding:9px 14px;border-radius:6px;margin-bottom:12px}
 .bar{height:14px;border:2px solid var(--edge);border-radius:7px;background:var(--bg);margin:10px 0 6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc)}
@@ -278,8 +279,8 @@ function recapText(w,s){
     if(!did){L.push("   Non fait");L.push("");return}
     for(var j=0;j<=mj;j++){var e=entry(w,s,ex,j),pe=w>1?entry(w-1,s,ex,j):null,pt=pe?"   (sem. "+(w-1)+" : "+kg(pe.kg)+" × "+pe.reps+")":"";
       if(pe){hasPrev=true;pvv+=pe.kg*pe.reps}
-      if(e){v+=e.kg*e.reps;ts++;L.push("   S"+(j+1)+"  "+kg(e.kg)+" kg × "+e.reps+(e.rir!=null?" · RiR "+e.rir:"")+pt)}
-      else L.push("   S"+(j+1)+"  — non fait"+pt)}
+      if(e){v+=e.kg*e.reps;ts++;L.push("   Série "+(j+1)+"  "+kg(e.kg)+" kg × "+e.reps+(e.rir!=null?" · RiR "+e.rir:"")+pt)}
+      else L.push("   Série "+(j+1)+"  — non fait"+pt)}
     L.push("   Volume : "+fmt(v)+" kg"+(hasPrev?" (sem. "+(w-1)+" : "+fmt(pvv)+" kg "+(v>pvv?"▲":v<pvv?"▼":"=")+")":""));L.push("");
     tv+=v;pv+=pvv});
   L.push("Total : "+ts+" séries · volume "+fmt(tv)+" kg"+(pv>0?" (sem. "+(w-1)+" : "+fmt(pv)+" kg)":""));
@@ -298,9 +299,10 @@ function viewLog(){
     h+='<div class="box"><div class="exn">'+esc(ex)+'</div><div class="sub">'+esc(it[1])+' · objectif '+esc(it[2])+'</div>';
     var dn=0,dots='';for(var q=0;q<N;q++){var dq=entry(curW,curS,ex,q);if(dq)dn++;dots+='<i'+(dq?' class="on"':'')+'></i>'}
     h+='<div class="dots" role="img" aria-label="'+dn+' séries faites sur '+N+'">'+dots+'<b>'+dn+'/'+N+(dn===N?' ✓':'')+'</b></div>';
+    h+='<div class="row shd" aria-hidden="true"><span class="sn">Série</span><div>Poids (kg)</div><div>Reps</div><div class="rr">RiR</div><span class="okp"></span></div>';
     for(var j=0;j<total;j++){
       var e=entry(curW,curS,ex,j),g=ghost(curS,ex,curW,j);if(g){gw=g.w;gpb=g.pb}
-      h+='<div class="row sr'+(e?' done':'')+(j>=N?' opt':'')+'"><span class="sn">S'+(j+1)+'</span>'
+      h+='<div class="row sr'+(e?' done':'')+(j>=N?' opt':'')+'"><span class="sn">'+(j+1)+'</span>'
         +'<div><input id="k'+i+'_'+j+'" data-i="'+i+'" data-j="'+j+'" type="number" inputmode="decimal" step="0.5" min="0" aria-label="Poids en kg, série '+(j+1)+'" value="'+(e?e.kg:'')+'" placeholder="'+(g?g.kg:'kg')+'"></div>'
         +'<div><input id="p'+i+'_'+j+'" data-i="'+i+'" data-j="'+j+'" type="number" inputmode="numeric" min="1" aria-label="Répétitions, série '+(j+1)+'" value="'+(e?e.reps:'')+'" placeholder="'+(g?g.reps:'reps')+'"></div>'
         +'<div class="rr"><select id="q'+i+'_'+j+'" data-i="'+i+'" data-j="'+j+'" class="'+(e&&e.rir!=null?'':'emp')+'" aria-label="Répétitions en réserve (RiR), série '+(j+1)+'"><option value="">RiR</option>'+[0,1,2,3,4,5,6,7,8,9,10].map(function(n){return'<option value="'+n+'"'+(e&&e.rir===n?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'
@@ -639,7 +641,7 @@ setInterval(function(){var q=$('qt');if(q){qi++;q.textContent=quote()}},7000);
 try{xpSync()}catch(e){}
 render();
 setTimeout(ghSync,600);
-var APPV="18";
+var APPV="19";
 (function(){var vs=$("vers");if(vs){vs.innerHTML='Version '+APPV+' · <button type="button" id="upd">Forcer la mise à jour</button>';$("upd").onclick=function(){this.textContent='Mise à jour…';var done=function(){location.reload()};try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return window.caches?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(done,done)}catch(e){done()}}}})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window.self){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(function(r){try{r.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}catch(e){}}
 </script>
