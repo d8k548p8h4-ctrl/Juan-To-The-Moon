@@ -43,6 +43,7 @@ input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px
 .ok{flex:none;width:46px;height:46px;border:3px solid var(--edge);background:var(--surf);color:var(--mut);font:700 20px sans-serif;border-radius:6px}
 .ok.on{background:var(--ok);color:#fff;box-shadow:3px 3px 0 var(--edge)}
 .sr.done input{border-color:var(--ok);font-weight:600}
+.sr{gap:6px}.sr .sn{width:26px}.sr input{padding:10px 8px}.sr .rr{flex:.68}.sr .rr input{padding:10px 2px;text-align:center;font-size:16px}.sr .rr input::placeholder{font-size:13px}
 .btn2{border:2px solid var(--edge);background:var(--surf);color:var(--ink);font:600 15px Barlow,sans-serif;padding:9px 14px;border-radius:6px;margin-bottom:12px}
 .bar{height:14px;border:2px solid var(--edge);border-radius:7px;background:var(--bg);margin:10px 0 6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc)}
@@ -276,7 +277,7 @@ function recapText(w,s){
     if(!did){L.push("   Non fait");L.push("");return}
     for(var j=0;j<=mj;j++){var e=entry(w,s,ex,j),pe=w>1?entry(w-1,s,ex,j):null,pt=pe?"   (sem. "+(w-1)+" : "+kg(pe.kg)+" × "+pe.reps+")":"";
       if(pe){hasPrev=true;pvv+=pe.kg*pe.reps}
-      if(e){v+=e.kg*e.reps;ts++;L.push("   S"+(j+1)+"  "+kg(e.kg)+" kg × "+e.reps+pt)}
+      if(e){v+=e.kg*e.reps;ts++;L.push("   S"+(j+1)+"  "+kg(e.kg)+" kg × "+e.reps+(e.rir!=null?" · RiR "+e.rir:"")+pt)}
       else L.push("   S"+(j+1)+"  — non fait"+pt)}
     L.push("   Volume : "+fmt(v)+" kg"+(hasPrev?" (sem. "+(w-1)+" : "+fmt(pvv)+" kg "+(v>pvv?"▲":v<pvv?"▼":"=")+")":""));L.push("");
     tv+=v;pv+=pvv});
@@ -299,9 +300,10 @@ function viewLog(){
       h+='<div class="row sr'+(e?' done':'')+(j>=N?' opt':'')+'"><span class="sn">S'+(j+1)+'</span>'
         +'<div><input id="k'+i+'_'+j+'" data-i="'+i+'" data-j="'+j+'" type="number" inputmode="decimal" step="0.5" min="0" aria-label="Poids en kg, série '+(j+1)+'" value="'+(e?e.kg:'')+'" placeholder="'+(g?g.kg:'kg')+'"></div>'
         +'<div><input id="p'+i+'_'+j+'" data-i="'+i+'" data-j="'+j+'" type="number" inputmode="numeric" min="1" aria-label="Répétitions, série '+(j+1)+'" value="'+(e?e.reps:'')+'" placeholder="'+(g?g.reps:'reps')+'"></div>'
+        +'<div class="rr"><input id="q'+i+'_'+j+'" data-i="'+i+'" data-j="'+j+'" type="number" inputmode="numeric" min="0" max="10" aria-label="Répétitions en réserve (RiR), série '+(j+1)+'" value="'+(e&&e.rir!=null?e.rir:'')+'" placeholder="RiR"></div>'
         +'<button class="ok'+(e?' on':'')+'" data-i="'+i+'" data-j="'+j+'" aria-pressed="'+!!e+'" aria-label="'+(e?'Retirer':'Valider')+' la série '+(j+1)+'">✓</button></div>';
     }
-    h+='<div class="sub" style="margin-top:8px">'+(gw?'En gris : ta perf. de la semaine '+gw+(gpb?' du bloc précédent':'')+'. Écris par-dessus.':'Pas encore d’historique pour cet exercice.')+'</div></div>';
+    h+='<div class="sub" style="margin-top:8px">'+(gw?'En gris : ta perf. de la semaine '+gw+(gpb?' du bloc précédent':'')+'. Écris par-dessus.':'Pas encore d’historique pour cet exercice.')+' RiR : répétitions que tu aurais encore pu faire (facultatif).</div></div>';
   });
   V.innerHTML=h;
   V.querySelectorAll(".chip[data-w]").forEach(function(b){b.onclick=function(){curW=+b.dataset.w;viewLog()}});
@@ -319,12 +321,15 @@ function viewLog(){
     var ke=$("k"+i+"_"+j),pe=$("p"+i+"_"+j);
     var w=parseFloat(String(ke.value||ke.placeholder).replace(",",".")),r=parseInt(pe.value||pe.placeholder,10);
     if(isNaN(w)||isNaN(r)||r<1){(isNaN(w)?ke:pe).focus();return}
-    data.push({id:Date.now()+Math.random(),date:today(),ex:ex,kg:w,reps:r,s:curS,w:curW,j:j});save();viewLog();
+    var ri=parseInt($("q"+i+"_"+j).value,10),row={id:Date.now()+Math.random(),date:today(),ex:ex,kg:w,reps:r,s:curS,w:curW,j:j};
+    if(!isNaN(ri)&&ri>=0)row.rir=Math.min(10,ri);
+    data.push(row);save();viewLog();
   }});
   V.querySelectorAll(".sr.done input").forEach(function(inp){inp.onchange=function(){
     var i=+inp.dataset.i,j=+inp.dataset.j,e=entry(curW,curS,list[i][0],j);if(!e)return;
     var w=parseFloat(String($("k"+i+"_"+j).value).replace(",",".")),r=parseInt($("p"+i+"_"+j).value,10);
-    if(!isNaN(w)&&!isNaN(r)&&r>0){e.kg=w;e.reps=r;save()}else viewLog();
+    var ri=parseInt($("q"+i+"_"+j).value,10);
+    if(!isNaN(w)&&!isNaN(r)&&r>0){e.kg=w;e.reps=r;if(!isNaN(ri)&&ri>=0)e.rir=Math.min(10,ri);else delete e.rir;save()}else viewLog();
   }});
 }
 /* ---------- SUIVI (1 mois) ---------- */
@@ -630,7 +635,7 @@ setInterval(function(){var q=$('qt');if(q){qi++;q.textContent=quote()}},7000);
 try{xpSync()}catch(e){}
 render();
 setTimeout(ghSync,600);
-var APPV="14";
+var APPV="15";
 (function(){var vs=$("vers");if(vs){vs.innerHTML='Version '+APPV+' · <button type="button" id="upd">Forcer la mise à jour</button>';$("upd").onclick=function(){this.textContent='Mise à jour…';var done=function(){location.reload()};try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return window.caches?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(done,done)}catch(e){done()}}}})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window.self){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(function(r){try{r.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}catch(e){}}
 </script>
